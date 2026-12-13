@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob: mediastream:; worker-src 'self' blob:; connect-src 'self';">
+  <title>Harmattan</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="simtag" hidden>SIMULATION · keyboard input, not real data</div>
+  <div id="banner" hidden></div>
+  <button id="btn-sound" hidden>Sound: on (M)</button>
+
+  <!-- in-flight HUD -->
+  <header id="hud" hidden>
+    <div class="hud-left">
+      <div class="score"><span id="h-score">0</span><small>points</small></div>
+      <div id="h-streak" class="streak"></div>
+    </div>
+    <div class="hud-center">
+      <div id="h-phase">Get ready…</div>
+      <div class="bar"><div id="h-bar"></div></div>
+    </div>
+  </header>
+
+  <aside id="vitals" hidden>
+    <div><b id="v-breath">–</b><span>breaths/min</span></div>
+    <div><b id="v-pulse">–</b><span>pulse</span></div>
+    <div><b id="v-sky">–</b><span>sky</span></div>
+    <p>Camera estimates for play. Not a medical measurement.</p>
+  </aside>
+
+  <div id="pacer" hidden>
+    <div class="ring"><div id="pacer-dot"></div></div>
+    <div id="pacer-label">Get ready</div>
+    <div id="sim-help" hidden>Hold <kbd>Space</kbd> to breathe in</div>
+  </div>
+
+  <div id="camera" hidden>
+    <div class="view">
+      <video id="camvid" autoplay muted playsinline></video>
+      <svg id="silhouette" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+        <ellipse cx="200" cy="78" rx="32" ry="42"/>
+        <path d="M108 300 C110 178 144 142 182 134 L218 134 C256 142 290 178 292 300"/>
+      </svg>
+    </div>
+    <div class="live"><i></i>Camera on · nothing is recorded</div>
+  </div>
+
+  <!-- 1. consent -->
+  <section id="consent" class="card">
+    <h1>Harmattan</h1>
+    <p class="lead">Fly a kite through the West African dry-season wind, with nothing but your breath.</p>
+    <ul class="how">
+      <li><b>Breathe in</b> and the kite rises. <b>Breathe out</b> and it glides down.</li>
+      <li>Thread the rings. They follow a rhythm that slows from 12 to 6 breaths a minute.</li>
+      <li>Stay calm: if your pulse climbs above your own starting level, the Harmattan dust rolls in and you see less of the sky ahead.</li>
+    </ul>
+    <details class="privacy" open>
+      <summary>Camera and your data</summary>
+      <ul>
+        <li>Live mode turns on your webcam only after you tick the box below and press <i>Play with my camera</i>. The camera light stays on while you play. <i>End session</i> turns it off.</li>
+        <li>Breathing and pulse are measured by the Presage SmartSpectra SDK. Harmattan itself does not record, save or upload video, images or vital signs.</li>
+        <li>The SDK needs an internet connection: it talks to Presage's servers during a session (API key check and its measurement service). Presage's terms and privacy policy govern that exchange. SDK telemetry is switched <b>off</b> in this app (<code>enableTelemetry: false</code>). No AI service is used.</li>
+        <li>The only thing saved is your best score (a number) on this computer. <i>Delete my data</i> on the results screen erases it.</li>
+        <li>This is a game, not a medical device. It does not diagnose, treat or monitor any condition. One player at a time, and only with their own agreement.</li>
+      </ul>
+    </details>
+    <label class="agree"><input type="checkbox" id="agree"> I agree to turn on my camera for this session.</label>
+    <div class="actions">
+      <button id="btn-live" class="primary">Play with my camera</button>
+      <button id="btn-sim">Try the simulation (no camera)</button>
+    </div>
+    <p id="live-why" class="why"></p>
+  </section>
+
+  <!-- placement guide, before calibration -->
+  <section id="setup" class="card small" hidden>
+    <h2>Get in the frame</h2>
+    <p>Put your head and shoulders inside the outline, with light in front of you.</p>
+    <ul class="lights">
+      <li id="l-chest">Face and chest</li>
+      <li id="l-light">Light</li>
+      <li id="l-still">Stillness</li>
+    </ul>
+    <p id="setup-hint" class="why">Looking for you…</p>
+    <div class="actions">
+      <button id="btn-start" class="primary" disabled>Start</button>
+      <button id="btn-skip">Start anyway</button>
+      <button id="btn-cancel">End session</button>
+    </div>
+  </section>
+
+  <!-- 2. calibration -->
+  <section id="calib" class="card small" hidden>
+    <h2>Finding your breath</h2>
+    <p id="cal-status">Breathe with the circle. In as it grows, out as it shrinks.</p>
+    <canvas id="spark" width="420" height="80"></canvas>
+    <div class="bar"><div id="cal-bar"></div></div>
+    <p class="tip">Sit about an arm's length from the camera, face and chest visible, light in front of you. Stay still: only your breath should move.</p>
+    <div id="cal-fail" hidden>
+      <p>Check the tips above, then try again.</p>
+      <div class="actions">
+        <button id="btn-retry" class="primary">Try again</button>
+        <button id="btn-anyway">Play anyway</button>
+        <button id="btn-quit">End session</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. results -->
+  <section id="results" class="card" hidden>
+    <h2>Landing</h2>
+    <div class="grid">
+      <div><b id="r-score">0</b><span>points</span></div>
+      <div><b id="r-rings">0</b><span>rings threaded</span></div>
+      <div><b id="r-harmony">0</b><span>in rhythm</span></div>
+      <div><b id="r-calm">0</b><span>clear sky</span></div>
+      <div><b id="r-streak">0</b><span>best streak</span></div>
+      <div><b id="best">0</b><span>your best</span></div>
+    </div>
+    <p id="cloth-label" class="why"></p>
+    <canvas id="cloth" width="640" height="44"></canvas>
+    <p class="why">These numbers describe the game, not your health.</p>
+    <div class="actions">
+      <button id="btn-again" class="primary">Fly again</button>
+      <button id="btn-end">End session and turn off camera</button>
+      <button id="btn-delete">Delete my data</button>
+    </div>
+    <p id="deleted" class="why" hidden>Done. Your best score has been erased from this computer.</p>
+  </section>
+
+  <script src="dist/app.js"></script>
+</body>
+</html>

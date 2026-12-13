@@ -48,7 +48,7 @@ Live SDK hints (no face found, too dark, too much movement…) appear on screen.
 ## Setup
 
 ```bash
-git clone https://github.com/<your-account>/harmattan.git
+git clone https://github.com/Medogo/harmattan.git
 cd harmattan
 npm install                 # also downloads the SDK native runtimes (a few hundred MB)
 cp .env.example .env        # then paste your key into .env
@@ -74,6 +74,26 @@ These were found on a Linux laptop with a built-in webcam and apply to Linux onl
 - **Auto exposure stays on.** The SDK's manual camera lock turned the picture black on that webcam, so the game disables the lock. This replaces a private SDK method, which is why the SDK version is pinned.
 - **The SDK receives 640×480** instead of its 1280×720 default, so that a modest CPU keeps close to 30 frames per second.
 - **Quitting skips the runtime teardown.** The app could abort (`SIGABRT`) on exit after a camera session. It now ends the session, turns the camera off, saves the best score and exits directly.
+
+## Run with Docker (Linux)
+
+For a Linux host with Docker Compose 2.24 or newer, an X11 display, a webcam on `/dev/video0` and PulseAudio or PipeWire. Your user ID should be 1000, so the container can reach your display, camera and sound.
+
+```bash
+cp .env.example .env        # paste your key into .env
+docker compose build        # large download the first time
+docker compose run --rm harmattan
+```
+
+Simulation mode, without a key:
+
+```bash
+docker compose run --rm harmattan node_modules/.bin/electron . --sim
+```
+
+- The key is read at run time and is never copied into the image (`.env` is listed in `.dockerignore`). Anyone who can run `docker inspect` on your machine can read it while the container exists.
+- The container runs as a normal user and keeps the Chromium sandbox on. To allow that, `docker-compose.yml` turns off Docker's default seccomp filter for this container.
+- The container can draw on your X11 display, like any local program. Run only images you built yourself.
 
 ## Consent and data handling
 
@@ -109,7 +129,6 @@ Built with Electron, esbuild and `@smartspectra/node-sdk` 3.5.0. Everything else
 
 - Presage Technologies for the SmartSpectra SDK.
 - The kite colours are a tribute to West African woven cloth. The setting is the Bight of Benin coast, where the Harmattan blows from December to March.
-- Built with an AI coding assistant (Claude).
 
 ## License
 
