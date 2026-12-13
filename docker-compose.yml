@@ -1,0 +1,24 @@
+services:
+  harmattan:
+    build: .
+    image: harmattan
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DISPLAY: ${DISPLAY}
+      XAUTHORITY: /tmp/.Xauthority
+      PULSE_SERVER: unix:/tmp/pulse
+    devices:
+      - /dev/video0:/dev/video0
+    group_add:
+      - video
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - ${XAUTHORITY:-${HOME}/.Xauthority}:/tmp/.Xauthority:ro
+      - ${XDG_RUNTIME_DIR}/pulse/native:/tmp/pulse
+    # Docker's default seccomp profile blocks the user namespaces Chromium's
+    # sandbox needs. Relaxing it keeps the app's own sandbox switched on.
+    security_opt:
+      - seccomp=unconfined
+    shm_size: 1gb
